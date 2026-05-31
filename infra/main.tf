@@ -1,12 +1,5 @@
 terraform {
   
-  backend "s3" {
-    bucket = "mlops-platform-models-dev"
-    key    = "terraform/state.tfstate"
-    region = "eu-central-1"
-  }
-  
-
     required_providers {
       aws = {
         source  = "hashicorp/aws"
