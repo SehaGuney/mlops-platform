@@ -1,9 +1,11 @@
 terraform {
+  
   backend "s3" {
     bucket = "mlops-platform-models-dev"
     key    = "terraform/state.tfstate"
     region = "eu-central-1"
   }
+  
 
     required_providers {
       aws = {
@@ -34,6 +36,7 @@ resource "aws_subnet" "public" {
 resource "aws_s3_bucket" "models" {
     bucket = "${var.project_name}-models-${var.environment}"
     tags = { Name = "${var.project_name}-models" }
+    force_destroy = true
 
 }
 

@@ -33,6 +33,11 @@ jobs:
           aws-secret-access-key: ${{secrets.AWS_SECRET_ACCESS_KEY}}
           aws-region: eu-central-1
 
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.15.3"
+
       - name: Login to ECR
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
@@ -46,3 +51,26 @@ jobs:
           docker build -t $ECR_REGISTRY/mlops-platform-api:latest .
           docker push $ECR_REGISTRY/mlops-platform-api:$IMAGE_TAG
           docker push $ECR_REGISTRY/mlops-platform-api:latest
+
+      - name: Terraform apply
+        working-directory: infra
+        run: |
+          terraform init
+          terraform apply -auto-approve
+          echo "EC2_IP=$(terraform output -raw ec2_public_ip)" >> $GITHUB_ENV
+
+      - name: Deploy to EC2
+        env:
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          echo "$EC2_SSH_KEY" > key.pem
+          chmod 600 key.pem
+          ssh -i key.pem -o StrictHostKeyChecking=no ec2-user@${{ env.EC2_IP }} "
+            aws ecr get-login-password --region eu-central-1 | \
+              docker login --username AWS --password-stdin $ECR_REGISTRY
+            docker pull $ECR_REGISTRY/mlops-platform-api:latest
+            docker stop api || true
+            docker rm api || true
+            docker run -d --name api -p 8000:8000 $ECR_REGISTRY/mlops-platform-api:latest
+          "
