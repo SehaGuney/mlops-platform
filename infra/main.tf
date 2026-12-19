@@ -42,6 +42,20 @@ resource "aws_s3_bucket" "models" {
 
 }
 
+# Models bucket must never be public (CKV2_AWS_6)
+resource "aws_s3_bucket_public_access_block" "models" {
+  bucket                  = aws_s3_bucket.models.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+# Default SG of the VPC: no rules, all traffic denied (CKV2_AWS_12)
+resource "aws_default_security_group" "default" {
+  vpc_id = aws_vpc.main.id
+}
+
 # For docker images
 resource "aws_ecr_repository" "api" {
     name = "${var.project_name}-api"
@@ -81,8 +95,9 @@ resource "aws_route_table_association" "public" {
 
 # Security Group
 resource "aws_security_group" "api" {
-  vpc_id = aws_vpc.main.id
-  name   = "${var.project_name}-sg"
+  vpc_id      = aws_vpc.main.id
+  name        = "${var.project_name}-sg"
+  description = "Security group for the API server"
 
   ingress {
     description = "API"
@@ -148,6 +163,7 @@ resource "aws_instance" "api" {
   vpc_security_group_ids = [aws_security_group.api.id]
   key_name               = aws_key_pair.deployer.key_name
   iam_instance_profile   = aws_iam_instance_profile.ec2_profile.name
+  monitoring             = true
 
   metadata_options {
     http_tokens   = "required"
