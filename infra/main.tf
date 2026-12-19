@@ -1,16 +1,23 @@
 terraform {
-  
+
     required_providers {
       aws = {
         source  = "hashicorp/aws"
         version = "~> 5.0"
       }
     }
-    
+
 }
 
 provider "aws" {
   region = var.region
+}
+
+# SSH icin izin verilen IP (kendi public IP'n, /32). Gercek degeri .tfvars ile ver.
+variable "admin_cidr" {
+  description = "CIDR allowed to SSH (your public IP as /32)"
+  type        = string
+  default     = "203.0.113.10/32" # placeholder
 }
 
 resource "aws_vpc" "main" {
@@ -38,9 +45,17 @@ resource "aws_s3_bucket" "models" {
 # For docker images
 resource "aws_ecr_repository" "api" {
     name = "${var.project_name}-api"
-    image_tag_mutability = "MUTABLE"
+    image_tag_mutability = "IMMUTABLE"
     tags = { Name = "${var.project_name}-ecr" }
     force_delete = true
+
+    image_scanning_configuration {
+      scan_on_push = true
+    }
+
+    encryption_configuration {
+      encryption_type = "KMS"
+    }
 }
 
 # Internet Gateway
@@ -70,6 +85,7 @@ resource "aws_security_group" "api" {
   name   = "${var.project_name}-sg"
 
   ingress {
+    description = "API"
     from_port   = 8000
     to_port     = 8000
     protocol    = "tcp"
@@ -77,13 +93,15 @@ resource "aws_security_group" "api" {
   }
 
   ingress {
+    description = "SSH from admin IP only"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = [var.admin_cidr]
   }
 
   egress {
+    description = "Allow all outbound"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
@@ -130,6 +148,15 @@ resource "aws_instance" "api" {
   vpc_security_group_ids = [aws_security_group.api.id]
   key_name               = aws_key_pair.deployer.key_name
   iam_instance_profile   = aws_iam_instance_profile.ec2_profile.name
+
+  metadata_options {
+    http_tokens   = "required"
+    http_endpoint = "enabled"
+  }
+
+  root_block_device {
+    encrypted = true
+  }
 
   user_data = <<-EOF
     #!/bin/bash
