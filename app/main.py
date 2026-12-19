@@ -2,8 +2,10 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import joblib
 import numpy as np
+from prometheus_fastapi_instrumentator import Instrumentator
 
 app = FastAPI(title="MLOPS Platform - Week 1")
+Instrumentator().instrument(app).expose(app)
 model = joblib.load("app/models/model.pkl")
 labels = ["setosa", "versicolor", "virginica"]
 
@@ -30,3 +32,4 @@ def predict(req: PredictRequest):
     prob = model.predict_proba(X)[0][pred]
 
     return PredictResponse(prediction=int(pred), label=labels[pred], probability=round(float(prob) , 3))
+

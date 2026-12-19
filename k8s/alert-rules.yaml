@@ -1,0 +1,28 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: mlops-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: mlops.rules
+      rules:
+        - alert: NoPredictRequests
+          expr: increase(http_requests_total{handler="/predict"}[5m]) == 0
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Predict endpoint'ine istek gelmiyor"
+            description: "Son 5 dakikada /predict endpoint'ine hiç istek gelmedi."
+
+        - alert: HighErrorRate
+          expr: rate(http_requests_total{handler="/predict", status!="2xx"}[5m]) > 0.1
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Yüksek hata oranı"
+            description: "/predict endpoint'inde hata oranı %10 üzerinde."

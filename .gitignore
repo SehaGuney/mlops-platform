@@ -13,4 +13,4 @@ venv/
 *.pyc
 
 # Mac sistem dosyası
-.DS_Store
+.DS_Store*.pkl

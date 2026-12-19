@@ -1,0 +1,23 @@
+replicaCount : 2
+
+image: 
+  repository: mlops-week1-multistage
+  tag: latest
+  pullPolicy: Never
+
+service: 
+  port: 80
+  targetPort: 8000
+
+model: 
+  name: iris
+  version: v1
+
+resources:
+  requests:
+    memory: "128Mi"
+    cpu: "100m"
+  limits:
+    memory: "256Mi"
+    cpu: "200m"
+
