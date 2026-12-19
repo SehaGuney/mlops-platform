@@ -28,8 +28,4 @@ jobs:
       - uses: aquasecurity/trivy-action@master
         with:
           image-ref: app:scan
-<<<<<<< HEAD
           severity: HIGH,CRITICAL
-=======
-          severity: HIGH,CRITICAL
->>>>>>> 7514939 (Every update old commit that has to be pushed  after abroad)
